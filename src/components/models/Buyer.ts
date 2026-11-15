@@ -1,9 +1,10 @@
 import { IBuyer, TPayment, IBuyerValidationErrors } from "../../types/index";
+import { IEvents } from "../base/Events";
 
 export class Buyer {
   protected data: IBuyer;
 
-  constructor() {
+  constructor(protected events: IEvents) {
     this.data = {
       payment: "",
       address: "",
@@ -14,18 +15,22 @@ export class Buyer {
 
   savePaymentType(payment: TPayment) {
     this.data.payment = payment;
+    this.events.emit('dataBuyer:change')
   }
 
   saveAddress(address: string) {
     this.data.address = address;
+    this.events.emit('dataBuyer:change')
   }
 
   saveEmail(email: string) {
     this.data.email = email;
+    this.events.emit('dataBuyer:change')
   }
 
   savePhone(phone: string) {
     this.data.phone = phone;
+    this.events.emit('dataBuyer:change')
   }
 
   getData(): IBuyer {

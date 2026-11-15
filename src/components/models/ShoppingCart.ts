@@ -1,9 +1,10 @@
 import { IProduct } from "../../types/index";
+import { IEvents } from "../base/Events";
 
 export class ShoppingCart {
   protected selectedProducts: IProduct[];
 
-  constructor() {
+  constructor(protected events: IEvents) {
     this.selectedProducts = [];
   }
 
@@ -13,16 +14,19 @@ export class ShoppingCart {
 
   addSelectedProduct(product: IProduct) {
     this.selectedProducts.push(product);
+    this.events.emit('basket:changed')
   }
 
   deleteSelectedProduct(id: string) {
     this.selectedProducts = this.selectedProducts.filter(
       (selectedProduct) => selectedProduct.id !== id,
     );
+    this.events.emit('basket:changed')
   }
 
   clearShoppingCart() {
     this.selectedProducts = [];
+    this.events.emit('basket:changed')
   }
 
   getTotal(): number {
