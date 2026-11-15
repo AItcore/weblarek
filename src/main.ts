@@ -125,7 +125,6 @@ events.on("product:selected", (item: IProduct) => {
 
 // Обработчик изменения корзины
 events.on("basket:changed", () => {
-    console.log('Событие basket:changed запущено');
     console.log('Текущие товары в корзине:', shoppingCartModel.getSelectedProducts());
 
     if (!basket) {
@@ -182,7 +181,6 @@ events.on('order:changed', (item:any) => {
         buyerModel.savePhone(item.value)
     }
     let buyerData = buyerModel.getData()
-    console.log(buyerModel.getData())
     currentOrderForm.valid = buyerData.address && buyerData.payment ? true : false
     currentContactsForm.valid = buyerData.email && buyerData.phone ? true : false
 });
