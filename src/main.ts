@@ -4,7 +4,7 @@ import { ProductCatalog } from "./components/models/ProductCatalog";
 import { Api } from "./components/base/Api";
 import { API_URL } from "./utils/constants";
 import { ServerApi } from "./components/communication/ServerApi";
-import { IOrderResultApi, IProduct, TOrderResponse } from "./types";
+import { IBuyer, IOrderResultApi, IProduct, TFormChange, TPayment, TBuyerValidationResult, TOrderResponse } from "./types";
 import { Gallery } from "./components/views/Gallery";
 import { CardCatalog } from "./components/views/Card/CardCatalog";
 import { cloneTemplate, ensureElement } from "./utils/utils";
@@ -60,23 +60,23 @@ events.on("card-catalog:changed", () => {
 // Карточки превью создаём один раз и будем ререндерить с новыми данными
 const cardPreviewTemplate = cloneTemplate('#card-preview');
 const cardPreview = new CardPreview(cardPreviewTemplate, {
-    onButtonClick: (product: IProduct) => {
-        const isInCart = shoppingCartModel.checkSelectedProduct(product.id);
-
-        if (isInCart) {
-            shoppingCartModel.deleteSelectedProduct(product.id);
-            console.log('Товар удалён из корзины:', product.id);
-        } else if (product.price !== null) {
-            shoppingCartModel.addSelectedProduct(product);
-            console.log('Товар добавлен в корзину:', product.id);
-        }
-
-        updateCardPreviewButtonState(product);
-        modal.close();
+    onButtonClick: () => {
+        events.emit('card:button-click')
     }
 });
 
+events.on('card:button-click', ()=> {
+    const product = productsModel.getProduct()
+    if (!product) return;
 
+    if (shoppingCartModel.checkSelectedProduct(product.id)){
+        shoppingCartModel.deleteSelectedProduct(product.id);
+    } else if (product.price !== null){
+        shoppingCartModel.addSelectedProduct(product);
+    }
+    updateCardPreviewButtonState(product);
+    modal.close();
+})
 
 let basket: Basket | null = null;
 let success: Success | null = null;
@@ -112,7 +112,6 @@ events.on("product:selected", (item: IProduct) => {
         image: item.image,
         category: item.category,
         description: item.description,
-        product: item // Добавляем поле product — критично для работы кнопки!
     });
 
     // Обновляем состояние кнопки
@@ -132,18 +131,7 @@ events.on("basket:changed", () => {
     }
 
     // Обновляем отображение корзины
-    const basketItems = shoppingCartModel.getSelectedProducts().map((product, index) => {
-        const cardBasket = new CardBasket(
-            cloneTemplate("#card-basket"),
-            (id: string) => shoppingCartModel.deleteSelectedProduct(id)
-        );
-        cardBasket.setId(product.id);
-        return cardBasket.render({
-            title: product.title,
-            price: product.price,
-            index: index + 1
-        });
-    });
+    const basketItems = getBasketItems();
 
     basket.render({
         items: basketItems,
@@ -153,6 +141,21 @@ events.on("basket:changed", () => {
     header.counter = shoppingCartModel.getSelectedProductsAmount();
     basket.setPurchaseOpportunity(shoppingCartModel.getSelectedProductsAmount() === 0);
 });
+
+// Отображение списка товаров корзины
+function getBasketItems(): HTMLElement[] {
+    return shoppingCartModel.getSelectedProducts().map((product, index) => {
+        const cardBasket = new CardBasket(
+            cloneTemplate("#card-basket"),
+            () => shoppingCartModel.deleteSelectedProduct(product.id)
+        );
+        return cardBasket.render({
+            title: product.title,
+            price: product.price,
+            index: index + 1
+        });
+    });
+}
 
 // Открываем форму заказа
 events.on('order:open', () => {
@@ -164,25 +167,6 @@ events.on('order:open', () => {
 events.on('order:submit', () => {
     modal.content = currentContactsForm.render();
     modal.open(); // Открываем модальное окно
-});
-
-events.on('order:changed', (item:any) => {
-    if (item.field == "email"){
-        buyerModel.saveEmail(item.value)
-    }
-    if (item.field == "payment"){
-        buyerModel.savePaymentType(item.value)
-        currentOrderForm.payment = item.value
-    }
-    if (item.field == "address"){
-        buyerModel.saveAddress(item.value)
-    }
-    if (item.field == "phone"){
-        buyerModel.savePhone(item.value)
-    }
-    let buyerData = buyerModel.getData()
-    currentOrderForm.valid = buyerData.address && buyerData.payment ? true : false
-    currentContactsForm.valid = buyerData.email && buyerData.phone ? true : false
 });
 
 // Обработка отправки контактов
@@ -215,39 +199,47 @@ events.on('contacts:submit', () => {
         });
 });
 
-// Обновляем заголовок при изменении данных покупателя
-events.on('buyer-data:changed', () => {
+// Данные покупателя изменились: обновляем поля и валидацию обеих форм
+function validateOrderForm(): void {
     const buyerData = buyerModel.getData();
+    const errors = buyerModel.validate();
+
     currentOrderForm.render({
         address: buyerData.address,
-        email: buyerData.email,
-        phone: buyerData.phone,
-        payment: buyerData.payment
+        payment: buyerData.payment,
+        errors: [errors.address, errors.payment].filter(Boolean) as string[],
+        valid: !errors.address && !errors.payment,
     });
+
     currentContactsForm.render({
-        address: buyerData.address,
         email: buyerData.email,
         phone: buyerData.phone,
-        payment: buyerData.payment
+        errors: [errors.email, errors.phone].filter(Boolean) as string[],
+        valid: !errors.email && !errors.phone,
     });
-});
+}
+
+events.on<TBuyerValidationResult>('buyer:changed', validateOrderForm);
+
+// Изменение поля в форме: сохраняем данные в модель через единый сеттер
+function saveBuyerField({ field, value }: TFormChange): void {
+    const setters: Record<keyof IBuyer, (value: string) => void> = {
+        payment: (value) => buyerModel.savePaymentType(value as TPayment),
+        address: (value) => buyerModel.saveAddress(value),
+        email: (value) => buyerModel.saveEmail(value),
+        phone: (value) => buyerModel.savePhone(value),
+    };
+
+    setters[field](value);
+}
+
+events.on<TFormChange>('order:changed', saveBuyerField);
 
 events.on('basket:open', () => {
     if (!basket) {
         basket = new Basket(basketTemplate, events);
     }
-    const basketItems = shoppingCartModel.getSelectedProducts().map((product, index) => {
-        const cardBasket = new CardBasket(
-            cloneTemplate("#card-basket"),
-            (id: string) => shoppingCartModel.deleteSelectedProduct(id)
-        );
-        cardBasket.setId(product.id);
-        return cardBasket.render({
-            title: product.title,
-            price: product.price,
-            index: index + 1
-        });
-    });
+    const basketItems = getBasketItems();
     
     basket.setPurchaseOpportunity(shoppingCartModel.getSelectedProductsAmount() === 0)
 

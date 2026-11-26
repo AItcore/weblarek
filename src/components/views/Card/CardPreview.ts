@@ -12,7 +12,7 @@ export type TCardPreview = Pick<IProduct, 'image' | 'category' | 'description'> 
 
 export interface ICardActions {
     onClick?: (event: MouseEvent) => void;
-    onButtonClick?: (product: IProduct) => void;
+    onButtonClick?: () => void;
 }
 
 export class CardPreview extends Card<TCardPreview> {
@@ -20,7 +20,6 @@ export class CardPreview extends Card<TCardPreview> {
     protected imageElement: HTMLImageElement;
     protected descriptionElement: HTMLElement;
     protected cardButton: HTMLButtonElement;
-    private currentProduct: IProduct | null = null;
 
     constructor(container: HTMLElement, actions?: ICardActions) {
         super(container);
@@ -30,25 +29,8 @@ export class CardPreview extends Card<TCardPreview> {
         this.descriptionElement = ensureElement<HTMLElement>('.card__text', this.container);
         this.cardButton = ensureElement<HTMLButtonElement>('.card__button', this.container);
 
-        // Отладочная проверка: убедимся, что кнопка найдена
-        if (!this.cardButton) {
-            console.error('Card button not found in container');
-            return;
-        }
-
-        // Настраиваем обработчик кнопки, если передан колбэк
         if (actions?.onButtonClick) {
-            this.cardButton.addEventListener('click', () => {
-                console.log('Card button clicked, currentProduct:', this.currentProduct);
-                if (this.currentProduct) {
-                    actions.onButtonClick?.(this.currentProduct);
-                } else {
-                    console.warn('No current product to add to cart');
-                }
-            });
-            console.log('Event listener added to card button');
-        } else {
-            console.warn('No onButtonClick handler provided');
+            this.cardButton.addEventListener('click', actions.onButtonClick)
         }
     }
 
@@ -85,44 +67,13 @@ export class CardPreview extends Card<TCardPreview> {
     }
 
     render(data?: Partial<TCardPreview>): HTMLElement {
-        if (!data) return this.container;
-
-        // Сохраняем текущий продукт для использования в обработчике кнопки
-        if (data.product) {
-            this.currentProduct = data.product;
-            console.log('Current product set in CardPreview:', this.currentProduct.id);
-        }
-
         // Устанавливаем базовые поля из Card
-        if (data.title !== undefined) {
+        if (data?.title !== undefined) {
             this.title = data.title;
         }
-        if (data.price !== undefined) {
+        if (data?.price !== undefined) {
             this.price = data.price;
         }
-
-        // Устанавливаем специфические поля для превью
-        if (data.category !== undefined) {
-            this.category = data.category;
-        }
-        if (data.image !== undefined) {
-            this.image = data.image;
-        }
-        if (data.description !== undefined) {
-            this.description = data.description;
-        }
-
-        return this.container;
-    }
-
-    getProduct(): IProduct | null {
-        return this.currentProduct;
-    }
-
-    destroy(): void {
-        // Очищаем содержимое контейнера
-        this.container.innerHTML = '';
-        // Сбрасываем ссылку на продукт
-        this.currentProduct = null;
+        return super.render(data);
     }
 }

@@ -1,6 +1,7 @@
 import { Form } from "./Form";
 import { IEvents } from "../../base/Events";
 import { ensureElement } from "../../../utils/utils";
+import { TFormChange } from "../../../types";
 
 export class OrderForm extends Form {
   protected paymentButtons: HTMLButtonElement[];
@@ -14,7 +15,7 @@ export class OrderForm extends Form {
     
     this.paymentButtons.forEach(button => {
       button.addEventListener('click', () => {
-        events.emit('order:changed', { 
+        events.emit<TFormChange>('order:changed', { 
           field: 'payment', 
           value: button.getAttribute('name') || '' 
         });
@@ -22,7 +23,7 @@ export class OrderForm extends Form {
     });
     
     this.addressElement.addEventListener('input', () => {
-      events.emit('order:changed', { 
+      events.emit<TFormChange>('order:changed', { 
         field: 'address', 
         value: this.addressElement.value 
       });

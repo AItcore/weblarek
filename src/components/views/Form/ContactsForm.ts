@@ -1,6 +1,7 @@
 import { Form } from "./Form";
 import { IEvents } from "../../base/Events";
 import { ensureElement } from "../../../utils/utils";
+import { TFormChange } from "../../../types";
 
 export class ContactsForm extends Form {
   protected emailElement: HTMLInputElement;
@@ -13,14 +14,14 @@ export class ContactsForm extends Form {
     this.phoneElement = ensureElement<HTMLInputElement>('input[name="phone"]', this.container);
 
     this.emailElement.addEventListener('input', () => {
-      events.emit('order:changed', { 
+      events.emit<TFormChange>('order:changed', { 
         field: 'email', 
         value: this.emailElement.value 
       });
     });
 
     this.phoneElement.addEventListener('input', () => {
-      events.emit('order:changed', { 
+      events.emit<TFormChange>('order:changed', { 
         field: 'phone', 
         value: this.phoneElement.value 
       });

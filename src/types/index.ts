@@ -7,6 +7,18 @@ export type TOrderResponse = {
 
 export type IBuyerValidationErrors = Partial<Record<keyof IBuyer, string>>;
 
+/* Данные, которые приходят из формы при изменении поля покупателя. */
+export type TFormChange = {
+  field: keyof IBuyer;
+  value: string;
+};
+
+/* Результат валидации данных покупателя, который эмитит модель. */
+export type TBuyerValidationResult = {
+  errors: IBuyerValidationErrors;
+  valid: boolean;
+};
+
 export interface IApi {
   get<T extends object>(uri: string): Promise<T>;
   post<T extends object>(

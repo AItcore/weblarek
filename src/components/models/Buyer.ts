@@ -1,4 +1,4 @@
-import { IBuyer, TPayment, IBuyerValidationErrors } from "../../types/index";
+import { IBuyer, TPayment, IBuyerValidationErrors, TBuyerValidationResult } from "../../types/index";
 import { IEvents } from "../base/Events";
 
 export class Buyer {
@@ -15,22 +15,22 @@ export class Buyer {
 
   savePaymentType(payment: TPayment) {
     this.data.payment = payment;
-    this.events.emit('dataBuyer:change')
+    this.emitChange();
   }
 
   saveAddress(address: string) {
     this.data.address = address;
-    this.events.emit('dataBuyer:change')
+    this.emitChange();
   }
 
   saveEmail(email: string) {
     this.data.email = email;
-    this.events.emit('dataBuyer:change')
+    this.emitChange();
   }
 
   savePhone(phone: string) {
     this.data.phone = phone;
-    this.events.emit('dataBuyer:change')
+    this.emitChange();
   }
 
   getData(): IBuyer {
@@ -44,6 +44,16 @@ export class Buyer {
       email: "",
       phone: "",
     };
+    this.emitChange();
+  }
+
+  // Эмитим одно событие об изменении данных вместе с результатом валидации
+  protected emitChange() {
+    const errors = this.validate();
+    this.events.emit<TBuyerValidationResult>("buyer:changed", {
+      errors,
+      valid: Object.keys(errors).length === 0,
+    });
   }
 
   validate(): IBuyerValidationErrors {
